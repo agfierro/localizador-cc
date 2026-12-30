@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Localizador de CC</title>
+<meta name="description" content="Dónde está cada CCC, teléfono SOS, AP y radioayuda, sobre su plano.">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#071428">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Localizador CC">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<noscript><p class="sin-js">Esta página necesita JavaScript para enseñar los planos.</p></noscript>
+
+<div class="app" id="app" data-vista="panel" data-panel="buscar">
+
+  <div class="panel">
+    <header class="cabecera">
+      <div class="marca">
+        <svg class="marca-pin" viewBox="0 0 24 30" aria-hidden="true"><path d="M12 29C12 29 1.5 17.6 1.5 11.3a10.5 10.5 0 0 1 21 0C22.500 17.6 12 29 12 29Z" fill="#39ff14"/><circle cx="12" cy="11.3" r="4.7" fill="none" stroke="#071428" stroke-width="3"/></svg>
+        <h1>Localizador de CC</h1>
+        <span class="version" id="version"></span>
+      </div>
+      <form class="busca" id="formBusca" role="search" autocomplete="off">
+        <span class="busca-simbolo" id="buscaSimbolo" aria-hidden="true"></span>
+        <input id="q" type="search" inputmode="text" enterkeyhint="search" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="CCC54, TF1, 285" aria-label="Buscar un punto por su código o nombre">
+        <button type="button" class="busca-borrar" id="borrarQ" aria-label="Borrar la búsqueda" hidden></button>
+      </form>
+    </header>
+
+    <main class="hojas">
+      <div class="hoja" id="hojaBuscar">
+        <div class="leyenda" id="leyenda" role="group" aria-label="Filtrar por tipo"></div>
+        <p class="solo-lector" id="cuenta" role="status"></p>
+        <div id="resultados"></div>
+      </div>
+      <div class="hoja" id="hojaPlanos"></div>
+      <div class="hoja" id="hojaAnadir"></div>
+    </main>
+
+    <nav class="pestanas" aria-label="Secciones">
+      <button type="button" data-ir="/" data-tab="buscar"><span data-icono="lupa"></span>Buscar</button>
+      <button type="button" data-ir="/planos" data-tab="planos"><span data-icono="planos"></span>Planos</button>
+      <button type="button" data-ir="/anadir" data-tab="anadir"><span data-icono="mas"></span>Añadir</button>
+    </nav>
+  </div>
+
+  <section class="visor" aria-label="Plano">
+    <header class="barra">
+      <button type="button" class="barra-boton barra-atras" id="atras" aria-label="Volver"><span data-icono="atras"></span></button>
+      <button type="button" class="barra-plano" id="cambiarPlano">
+        <span class="barra-nombre" id="planoNombre"></span>
+        <span class="barra-detalle" id="planoDetalle"></span>
+      </button>
+      <button type="button" class="barra-boton barra-buscar" id="buscarOtro" aria-label="Buscar otro punto"><span data-icono="lupa"></span></button>
+    </header>
+    <div class="plantas" id="plantas" role="group" aria-label="Plantas del edificio" hidden></div>
+    <div class="lienzo">
+      <div class="mapa" id="mapa"></div>
+      <div class="cruz" id="cruz" aria-hidden="true" hidden><i></i></div>
+      <div class="mensaje" id="mensaje" hidden></div>
+      <p class="credito" id="credito" hidden></p>
+      <div class="mandos" id="mandos">
+        <div class="mandos-zoom">
+          <button type="button" id="acercar" aria-label="Acercar"><span data-icono="mas"></span></button>
+          <button type="button" id="alejar" aria-label="Alejar"><span data-icono="menos"></span></button>
+        </div>
+        <button type="button" id="entero" aria-label="Ver el plano entero"><span data-icono="entero"></span></button>
+        <button type="button" id="verPuntos" aria-label="Enseñar todos los puntos" aria-pressed="true"><span data-icono="puntos"></span></button>
+      </div>
+    </div>
+    <div class="ficha" id="ficha" aria-live="polite"></div>
+    <div class="sin-plano">
+      <p>Busca un código o elige un plano y lo verás aquí.</p>
+    </div>
+  </section>
+</div>
+
+<div class="capa" id="capa" hidden>
+  <form class="formulario" id="formPunto" role="dialog" aria-modal="true" aria-labelledby="formTitulo" autocomplete="off">
+    <h2 id="formTitulo"></h2>
+    <label class="campo" for="fNombre">Código o nombre
+      <input id="fNombre" type="text" maxlength="60" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="CCC111">
+    </label>
+    <p class="campo-aviso" id="fAviso" role="alert"></p>
+    <fieldset class="campo">
+      <legend>Tipo</legend>
+      <div class="tipos" id="fTipos"></div>
+    </fieldset>
+    <label class="campo" for="fNota">Nota (opcional)
+      <textarea id="fNota" rows="2" maxlength="200" placeholder="Detrás del cuarto eléctrico"></textarea>
+    </label>
+    <div class="acciones">
+      <button type="button" class="boton boton-fuerte" id="fGuardar">Guardar punto</button>
+      <button type="button" class="boton" id="fVolver">Volver al plano</button>
+    </div>
+  </form>
+</div>
+
+<div class="aviso" id="aviso" role="status" hidden></div>
+
+<script src="lib/leaflet.js"></script>
+<script src="datos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
